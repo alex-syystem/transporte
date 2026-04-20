@@ -30,8 +30,7 @@ public class SwaggerConfig {
                                 - Alex Tenelema
                                 - Jordy Dutan
                                 """)
-                        .license(new License()
-                                .name("Uso académico")))
+                        .license(new License().name("Uso académico")))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
                 .components(new Components()
                         .addSecuritySchemes(SECURITY_SCHEME_NAME, new SecurityScheme()
