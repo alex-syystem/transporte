@@ -29,10 +29,12 @@ public class TarjetaControlador {
         return tarjetaServicio.consultarSaldo(numeroTarjeta);
     }
 
-    @Operation(summary = "Bloquear tarjeta")
-    @PutMapping("/bloquear/{numeroTarjeta}")
+    @Operation(summary = "Eliminar tarjeta")
+    @PutMapping("/eliminar/{numeroTarjeta}")
     public String bloquearTarjeta(@PathVariable String numeroTarjeta) {
         tarjetaServicio.bloquearTarjeta(numeroTarjeta);
-        return "Tarjeta bloqueada correctamente";
+        return "Tarjeta eliminada correctamente";
     }
 }
+
+

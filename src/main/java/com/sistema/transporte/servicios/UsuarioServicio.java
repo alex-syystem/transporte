@@ -2,7 +2,7 @@ package com.sistema.transporte.servicios;
 
 import com.sistema.transporte.entidades.Tarjeta;
 import com.sistema.transporte.entidades.Usuario;
-import com.sistema.transporte.enums.EstadoTarjeta;
+import com.sistema.transporte.enums.*;
 import com.sistema.transporte.enums.EstadoUsuario;
 import com.sistema.transporte.repositorios.TarjetaRepositorio;
 import com.sistema.transporte.repositorios.UsuarioRepositorio;
@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class UsuarioServicio {
@@ -57,13 +59,21 @@ public class UsuarioServicio {
         return usuarioGuardado;
     }
 
-    public List<Usuario> listarUsuarios() {
-        return usuarioRepositorio.findAll();
+    public List<Map<String, Object>> listarUsuarios() {
+        return usuarioRepositorio.findAll().stream()
+                .filter(usuario -> usuario.getEstado() == EstadoUsuario.ACTIVO)
+                .map(this::construirResumenUsuario)
+                .toList();
     }
 
     public Usuario obtenerPorCedula(String cedula) {
         return usuarioRepositorio.findById(cedula)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+    }
+
+    public Map<String, Object> obtenerUsuarioResumenPorCedula(String cedula) {
+        Usuario usuario = obtenerPorCedula(cedula);
+        return construirResumenUsuario(usuario);
     }
 
     @Transactional
@@ -81,5 +91,46 @@ public class UsuarioServicio {
 
     private String generarNumeroTarjeta() {
         return String.valueOf(System.currentTimeMillis());
+    }
+
+    @Transactional
+    public Map<String, Object> actualizarUsuario(String cedula, Usuario datosActualizados) {
+        Usuario usuarioExistente = obtenerPorCedula(cedula);
+
+        if (datosActualizados.getNombre() != null && !datosActualizados.getNombre().isBlank()) {
+            usuarioExistente.setNombre(datosActualizados.getNombre());
+        }
+
+        if (datosActualizados.getPassword() != null && !datosActualizados.getPassword().isBlank()) {
+            usuarioExistente.setPassword(datosActualizados.getPassword());
+        }
+
+        if (datosActualizados.getRol() != null) {
+            usuarioExistente.setRol(datosActualizados.getRol());
+        }
+
+        if (datosActualizados.getTipoTarjeta() != null) {
+            usuarioExistente.setTipoTarjeta(datosActualizados.getTipoTarjeta());
+        }
+
+        Usuario usuarioActualizado = usuarioRepositorio.save(usuarioExistente);
+        return construirResumenUsuario(usuarioActualizado);
+    }
+
+    private Map<String, Object> construirResumenUsuario(Usuario usuario) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("cedula", usuario.getCedula());
+        map.put("nombre", usuario.getNombre());
+        map.put("estado", usuario.getEstado());
+        map.put("rol", usuario.getRol());
+        map.put("tipoTarjeta", usuario.getTipoTarjeta());
+
+        if (usuario.getTarjetas() != null && !usuario.getTarjetas().isEmpty()) {
+            map.put("numeroTarjeta", usuario.getTarjetas().get(0).getNumeroTarjeta());
+        } else {
+            map.put("numeroTarjeta", null);
+        }
+
+        return map;
     }
 }
